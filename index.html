@@ -1,0 +1,287 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Hệ thống quản lý nhân viên</title>
+
+<style>
+
+body{
+font-family: Arial;
+background:#eef7ff;
+text-align:center;
+}
+
+h1{
+color:#5aa9e6;
+}
+
+.container{
+width:90%;
+margin:auto;
+}
+
+input,select,button{
+padding:8px;
+margin:5px;
+border-radius:5px;
+border:1px solid #ccc;
+}
+
+button{
+background:#5aa9e6;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+button:hover{
+background:#3d8bd4;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:20px;
+background:white;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:10px;
+}
+
+th{
+background:#d6ecff;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Hệ thống quản lý nhân viên</h1>
+
+<div class="container">
+
+<h3>Tìm kiếm nhân viên</h3>
+
+<input type="text" id="searchInput" placeholder="Nhập từ khóa...">
+<button onclick="searchEmployee()">Tìm</button>
+
+<br>
+
+<select id="sortSelect">
+<option value="">Sắp xếp</option>
+<option value="stt_up">STT ↑</option>
+<option value="stt_down">STT ↓</option>
+<option value="name">Tên A-Z</option>
+<option value="id">Mã NV A-Z</option>
+<option value="dept">Phòng ban A-Z</option>
+<option value="position">Chức vụ</option>
+<option value="female_male">Nữ → Nam</option>
+<option value="male_female">Nam → Nữ</option>
+</select>
+
+<button onclick="sortTable()">Sắp xếp</button>
+
+<h3>Thêm / Sửa nhân viên</h3>
+
+<input id="stt" placeholder="STT">
+<input id="id" placeholder="Mã NV">
+<input id="name" placeholder="Tên NV">
+<input id="dept" placeholder="Phòng ban">
+<input id="position" placeholder="Chức vụ">
+<input id="gender" placeholder="Giới tính">
+<input id="phone" placeholder="SĐT">
+
+<br>
+
+<button onclick="addEmployee()">Thêm</button>
+<button onclick="updateEmployee()">Sửa</button>
+
+<table id="employeeTable">
+
+<thead>
+<tr>
+<th>STT</th>
+<th>Mã NV</th>
+<th>Tên NV</th>
+<th>Phòng ban</th>
+<th>Chức vụ</th>
+<th>Giới tính</th>
+<th>SĐT</th>
+<th>Xóa</th>
+</tr>
+</thead>
+
+<tbody></tbody>
+
+</table>
+
+</div>
+
+<script>
+
+const sheetURL="https://opensheet.elk.sh/1NIsykCF4aqRa_cvl7NazdGt-yzsZZtmojnVPie25maE/Sheet1"
+
+let employees=[]
+let selectedIndex=null
+
+async function loadData(){
+
+const res=await fetch(sheetURL)
+employees=await res.json()
+
+renderTable()
+
+}
+
+function renderTable(){
+
+const tbody=document.querySelector("#employeeTable tbody")
+tbody.innerHTML=""
+
+employees.forEach((e,i)=>{
+
+let row=`
+<tr onclick="selectRow(${i})">
+<td>${e.stt||""}</td>
+<td>${e.id||""}</td>
+<td>${e.name||""}</td>
+<td>${e.dept||""}</td>
+<td>${e.position||""}</td>
+<td>${e.gender||""}</td>
+<td>${e.phone||""}</td>
+<td><button onclick="deleteEmployee(${i});event.stopPropagation()">X</button></td>
+</tr>
+`
+
+tbody.innerHTML+=row
+
+})
+
+}
+
+function searchEmployee(){
+
+let key=document.getElementById("searchInput").value.toLowerCase()
+
+let filtered=employees.filter(e=>
+
+Object.values(e).join(" ").toLowerCase().includes(key)
+
+)
+
+const tbody=document.querySelector("#employeeTable tbody")
+tbody.innerHTML=""
+
+filtered.forEach((e,i)=>{
+
+tbody.innerHTML+=`
+<tr>
+<td>${e.stt||""}</td>
+<td>${e.id||""}</td>
+<td>${e.name||""}</td>
+<td>${e.dept||""}</td>
+<td>${e.position||""}</td>
+<td>${e.gender||""}</td>
+<td>${e.phone||""}</td>
+<td></td>
+</tr>
+`
+
+})
+
+}
+
+function sortTable(){
+
+let type=document.getElementById("sortSelect").value
+
+if(type==="stt_up") employees.sort((a,b)=>a.stt-b.stt)
+
+if(type==="stt_down") employees.sort((a,b)=>b.stt-a.stt)
+
+if(type==="name") employees.sort((a,b)=>a.name.localeCompare(b.name))
+
+if(type==="id") employees.sort((a,b)=>a.id.localeCompare(b.id))
+
+if(type==="dept") employees.sort((a,b)=>a.dept.localeCompare(b.dept))
+
+renderTable()
+
+}
+
+function addEmployee(){
+
+let emp={
+
+stt:document.getElementById("stt").value,
+id:document.getElementById("id").value,
+name:document.getElementById("name").value,
+dept:document.getElementById("dept").value,
+position:document.getElementById("position").value,
+gender:document.getElementById("gender").value,
+phone:document.getElementById("phone").value
+
+}
+
+employees.push(emp)
+
+renderTable()
+
+}
+
+function selectRow(i){
+
+selectedIndex=i
+
+let e=employees[i]
+
+document.getElementById("stt").value=e.stt
+document.getElementById("id").value=e.id
+document.getElementById("name").value=e.name
+document.getElementById("dept").value=e.dept
+document.getElementById("position").value=e.position
+document.getElementById("gender").value=e.gender
+document.getElementById("phone").value=e.phone
+
+}
+
+function updateEmployee(){
+
+if(selectedIndex==null) return
+
+employees[selectedIndex]={
+
+stt:document.getElementById("stt").value,
+id:document.getElementById("id").value,
+name:document.getElementById("name").value,
+dept:document.getElementById("dept").value,
+position:document.getElementById("position").value,
+gender:document.getElementById("gender").value,
+phone:document.getElementById("phone").value
+
+}
+
+renderTable()
+
+}
+
+function deleteEmployee(i){
+
+employees.splice(i,1)
+
+renderTable()
+
+}
+
+loadData()
+
+</script>
+
+</body>
+</html>
+```
